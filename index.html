@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة المذاكرة الذكية - المكتبة الشاملة</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --border: #334155;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 15px; line-height: 1.6; }
+        .container { max-width: 720px; margin: 0 auto; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+        h2 { margin-top: 0; font-size: 1.15rem; color: var(--primary); display: flex; align-items: center; justify-content: space-between; }
+        label { display: block; margin-bottom: 6px; font-size: 0.9rem; color: var(--muted); }
+        input[type="password"], select, textarea {
+            width: 100%; padding: 11px; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--bg); color: var(--text); margin-bottom: 10px; font-size: 1rem;
+        }
+        select optgroup { background: #1e293b; color: #94a3b8; font-weight: bold; }
+        select option { background: #0f172a; color: #f8fafc; padding: 8px; }
+        button {
+            background: var(--primary); color: white; border: none; padding: 12px 16px;
+            border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; font-size: 1rem;
+            transition: 0.2s;
+        }
+        button:hover { background: var(--primary-hover); }
+        button:disabled { background: var(--border); cursor: not-allowed; opacity: 0.7; }
+        .btn-secondary { background: #334155; margin-top: 8px; }
+        .btn-success { background: var(--success); }
+        .btn-danger { background: var(--danger); padding: 6px 10px; font-size: 0.8rem; width: auto; }
+        .status { font-size: 0.85rem; margin-top: 8px; color: #fbbf24; }
+        .book-status-box {
+            background: var(--bg); border: 1px solid var(--border); padding: 12px;
+            border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem;
+        }
+        .badge-ok { color: #34d399; font-weight: bold; }
+        .badge-no { color: #f87171; font-weight: bold; }
+        .preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; margin: 10px 0; }
+        .preview-item { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); aspect-ratio: 3/4; }
+        .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+        .remove-img {
+            position: absolute; top: 4px; right: 4px; background: rgba(239, 68, 68, 0.9);
+            color: white; border: none; border-radius: 50%; width: 22px; height: 22px;
+            padding: 0; font-size: 12px; cursor: pointer;
+        }
+        #answerBox {
+            white-space: pre-wrap; background: var(--bg); padding: 16px;
+            border-radius: 8px; border: 1px solid var(--primary); margin-top: 15px; display: none;
+            font-size: 1.02rem;
+        }
+        .books-summary { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 1. إعداد المفتاح -->
+    <div class="card">
+        <h2>
+            <span>1. مفتاح التشغيل (API Key)</span>
+            <button onclick="toggleKeyBox()" class="btn-secondary" style="width:auto; padding:5px 10px; margin:0; font-size:0.8rem;">إظهار / إخفاء</button>
+        </h2>
+        <div id="keyBox">
+            <label>المفتاح بيتحفظ في موبايلك أنت بس:</label>
+            <input type="password" id="apiKey" placeholder="الصق الـ Gemini API Key هنا...">
+            <button onclick="saveKey()" class="btn-secondary">حفظ المفتاح</button>
+        </div>
+        <div id="keyStatus" class="status"></div>
+    </div>
+
+    <!-- 2. اختيار المادة وإدارة كتابها -->
+    <div class="card">
+        <h2>2. اختر المادة وكتابها</h2>
+        <label>اختر المادة اللي بتذاكرها دلوقتي:</label>
+        <select id="subjectSelect" onchange="onSubjectChange()">
+            <optgroup label="العلوم الشرعية والقرآن">
+                <option value="القرآن الكريم">📖 القرآن الكريم</option>
+                <option value="الفقه الشافعي">🕌 الفقه الشافعي</option>
+                <option value="التوحيد">✨ التوحيد</option>
+                <option value="التفسير">📜 التفسير</option>
+                <option value="الحديث">📚 الحديث</option>
+            </optgroup>
+            <optgroup label="اللغة العربية">
+                <option value="النحو">✍️ النحو</option>
+                <option value="الصرف">🔤 الصرف</option>
+                <option value="البلاغة">🎭 البلاغة</option>
+                <option value="الأدب والنصوص">🖋️ الأدب والنصوص</option>
+                <option value="المطالعة والإنشاء">📝 المطالعة والإنشاء</option>
+            </optgroup>
+            <optgroup label="المواد الثقافية والعلمية">
+                <option value="الرياضيات">📐 الرياضيات</option>
+                <option value="العلوم">🔬 العلوم</option>
+                <option value="التاريخ">🏛️ التاريخ</option>
+                <option value="الفلسفة والمنطق">🧠 الفلسفة والمنطق</option>
+                <option value="اللغة الإنجليزية">🇬🇧 اللغة الإنجليزية</option>
+            </optgroup>
+        </select>
+
+        <!-- حالة كتاب المادة المختارة -->
+        <div class="book-status-box" id="subjectBookStatus"></div>
+
+        <!-- رفع أو تحديث كتاب المادة -->
+        <details id="uploadDetails">
+            <summary style="cursor:pointer; color:var(--primary); font-weight:bold; margin-bottom:8px;">📤 رفع أو تحديث كتاب هذه المادة (PDF / سكانر)</summary>
+            <input type="file" id="pdfInput" accept="application/pdf">
+            <button id="uploadPdfBtn" onclick="uploadSubjectPDF()">رفع الكتاب وحفظه للمادة</button>
+            <div id="pdfStatus" class="status"></div>
+        </details>
+    </div>
+
+    <!-- 3. تصوير الصفحات والسؤال -->
+    <div class="card">
+        <h2>3. صور الأسئلة أو الصفحات</h2>
+        <label>صور صفحة، صفحتين، أو أكتر بالكاميرا أو اختارهم من الاستوديو:</label>
+        
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" multiple style="display:none" onchange="handleImages(this.files)">
+        <button onclick="document.getElementById('cameraInput').click()" class="btn-secondary">📸 فتح الكاميرا وتصوير صفحة</button>
+        
+        <input type="file" id="galleryInput" accept="image/*" multiple style="display:none" onchange="handleImages(this.files)">
+        <button onclick="document.getElementById('galleryInput').click()" class="btn-secondary">🖼️ اختيار صور من الاستوديو</button>
+
+        <div class="preview-grid" id="imagePreview"></div>
+
+        <label style="margin-top: 12px;">اكتب سؤالك (اختياري لو الأسئلة واضحة في الصور):</label>
+        <textarea id="userPrompt" rows="3" placeholder="مثال: حل أسئلة الكتاب اللي في الصورة بالتفصيل..."></textarea>
+
+        <button id="askBtn" onclick="askAI()" class="btn-success">🚀 حل من كتاب المادة</button>
+        <div id="askStatus" class="status"></div>
+
+        <div id="answerBox"></div>
+    </div>
+</div>
+
+<script>
+    let selectedImages = [];
+    // قاعدة بيانات محلية لحفظ رابط كتاب كل مادة (تنتهي صلاحية الرابط في جوجل بعد 48 ساعة)
+    let booksDB = JSON.parse(localStorage.getItem('azhar_books_db') || '{}');
+
+    window.onload = () => {
+        const savedKey = localStorage.getItem('gemini_api_key');
+        if (savedKey) {
+            document.getElementById('apiKey').value = savedKey;
+            document.getElementById('keyStatus').innerText = '✅ المفتاح محفوظ وجاهز.';
+            document.getElementById('keyBox').style.display = 'none';
+        }
+        onSubjectChange();
+    };
+
+    function toggleKeyBox() {
+        const box = document.getElementById('keyBox');
+        box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function saveKey() {
+        const key = document.getElementById('apiKey').value.trim();
+        if (!key) return alert('اكتب المفتاح الأول!');
+        localStorage.setItem('gemini_api_key', key);
+        document.getElementById('keyStatus').innerText = '✅ تم حفظ المفتاح بنجاح.';
+        document.getElementById('keyBox').style.display = 'none';
+    }
+
+    function onSubjectChange() {
+        const subject = document.getElementById('subjectSelect').value;
+        const statusBox = document.getElementById('subjectBookStatus');
+        const uploadDetails = document.getElementById('uploadDetails');
+        const bookData = booksDB[subject];
+
+        if (bookData && bookData.uri) {
+            const hoursPassed = (Date.now() - bookData.uploadedAt) / (1000 * 60 * 60);
+            if (hoursPassed < 47) {
+                const remaining = Math.round(48 - hoursPassed);
+                statusBox.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <span class="badge-ok">✅ كتاب المادة جاهز:</span> ${bookData.name}<br>
+                            <small style="color:var(--muted);">متبقي على انتهاء الجلسة السحابية: ~${remaining} ساعة</small>
+                        </div>
+                        <button class="btn-danger" onclick="deleteSubjectBook('${subject}')">حذف</button>
+                    </div>
+                `;
+                uploadDetails.open = false;
+            } else {
+                statusBox.innerHTML = `<span class="badge-no">⚠️ انتهت صلاحية الـ 48 ساعة لكتاب (${bookData.name}).</span><br><small>ارفع الكتاب تاني من الزرار اللي تحت.</small>`;
+                uploadDetails.open = true;
+            }
+        } else {
+            statusBox.innerHTML = `<span class="badge-no">❌ مفيش كتاب مرفوع لمادة (${subject}) حالياً.</span><br><small>اضغط تحت لرفع كتاب المادة.</small>`;
+            uploadDetails.open = true;
+        }
+    }
+
+    function deleteSubjectBook(subject) {
+        delete booksDB[subject];
+        localStorage.setItem('azhar_books_db', JSON.stringify(booksDB));
+        onSubjectChange();
+    }
+
+    async function uploadSubjectPDF() {
+        const apiKey = localStorage.getItem('gemini_api_key');
+        if (!apiKey) return alert('احفظ الـ API Key الأول في الخطوة 1!');
+
+        const subject = document.getElementById('subjectSelect').value;
+        const fileInput = document.getElementById('pdfInput');
+        const file = fileInput.files[0];
+        if (!file) return alert('اختار ملف الـ PDF الأول!');
+
+        const btn = document.getElementById('uploadPdfBtn');
+        const status = document.getElementById('pdfStatus');
+        btn.disabled = true;
+        status.innerText = `⏳ جاري رفع كتاب (${subject}) - الحجم: ${(file.size / (1024*1024)).toFixed(1)} ميجا... متقفلش الصفحة`;
+
+        try {
+            const initRes = await fetch(`https://generativelanguage.googleapis.com/upload/v1beta/files?key=${apiKey}`, {
+                method: 'POST',
+                headers: {
+                    'X-Goog-Upload-Protocol': 'resumable',
+                    'X-Goog-Upload-Command': 'start',
+                    'X-Goog-Upload-Header-Content-Length': file.size,
+                    'X-Goog-Upload-Header-Content-Type': file.type,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ file: { display_name: `${subject} - ${file.name}` } })
+            });
+
+            if (!initRes.ok) throw new Error('فشل الاتصال بسيرفر جوجل. راجع الـ API Key.');
+            const uploadUrl = initRes.headers.get('x-goog-upload-url');
+
+            status.innerText = '⏳ جاري رفع الصفحات للسيرفر... استنى لحظات...';
+            const uploadRes = await fetch(uploadUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Length': file.size,
+                    'X-Goog-Upload-Offset': '0',
+                    'X-Goog-Upload-Command': 'upload, finalize'
+                },
+                body: file
+            });
+
+            const fileInfo = await uploadRes.json();
+            if (!fileInfo.file || !fileInfo.file.uri) throw new Error('حصلت مشكلة في معالجة الملف.');
+
+            booksDB[subject] = {
+                uri: fileInfo.file.uri,
+                name: file.name,
+                uploadedAt: Date.now()
+            };
+            localStorage.setItem('azhar_books_db', JSON.stringify(booksDB));
+
+            status.innerText = '';
+            fileInput.value = '';
+            onSubjectChange();
+        } catch (err) {
+            status.innerText = '❌ خطأ: ' + err.message;
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function handleImages(files) {
+        for (let file of files) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 1600;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > MAX_WIDTH) {
+                        height *= MAX_WIDTH / width;
+                        width = MAX_WIDTH;
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const base64Data = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+                    selectedImages.push({
+                        mimeType: 'image/jpeg',
+                        data: base64Data,
+                        preview: canvas.toDataURL('image/jpeg', 0.5)
+                    });
+                    renderPreviews();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function renderPreviews() {
+        const grid = document.getElementById('imagePreview');
+        grid.innerHTML = '';
+        selectedImages.forEach((img, index) => {
+            grid.innerHTML += `
+                <div class="preview-item">
+                    <img src="${img.preview}">
+                    <button class="remove-img" onclick="removeImage(${index})">X</button>
+                </div>
+            `;
+        });
+    }
+
+    function removeImage(index) {
+        selectedImages.splice(index, 1);
+        renderPreviews();
+    }
+
+    // تخصيص تعليمات حسب المادة
+    function getSubjectSpecificHint(subject) {
+        if (subject === 'الفقه الشافعي') return 'التزم بأحكام وأقوال المذهب الشافعي كما وردت في الكتاب المقرر بالأزهر الشريف مع ذكر الدليل والتعليل إن وجد.';
+        if (['النحو', 'الصرف', 'البلاغة'].includes(subject)) return 'اذكر القاعدة النحوية أو الصرفية أو البلاغية بدقة، وأعرب أو استخرج الشواهد كما في الكتاب.';
+        if (['الرياضيات', 'العلوم'].includes(subject)) return 'اكتب القوانين وخطوات الحل الرياضية أو العلمية بالترتيب ووضح الناتج النهائي.';
+        if (subject === 'القرآن الكريم') return 'تأكد من التشكيل الصحيح للآيات واسم السورة ورقم الآية وأحكام التجويد المطلوبة بدقة متناهية.';
+        return 'التزم بنص الكتاب المقرر وأسلوب أسئلة الامتحانات.';
+    }
+
+    async function askAI() {
+        const apiKey = localStorage.getItem('gemini_api_key');
+        if (!apiKey) return alert('احفظ الـ API Key الأول!');
+
+        const subject = document.getElementById('subjectSelect').value;
+        const promptText = document.getElementById('userPrompt').value.trim();
+        if (!promptText && selectedImages.length === 0) {
+            return alert('صور صفحة أو اكتب سؤالك الأول!');
+        }
+
+        const btn = document.getElementById('askBtn');
+        const status = document.getElementById('askStatus');
+        const answerBox = document.getElementById('answerBox');
+
+        btn.disabled = true;
+        answerBox.style.display = 'none';
+        status.innerText = `🧠 جاري قراءة الصور والبحث في كتاب (${subject})...`;
+
+        const bookData = booksDB[subject];
+        const hasBook = bookData && bookData.uri && ((Date.now() - bookData.uploadedAt) < 47 * 3600 * 1000);
+
+        const systemInstruction = `أنت معلم خبير في مادة (${subject}) للمرحلة الثانوية الأزهرية.
+${getSubjectSpecificHint(subject)}
+
+التزم بالقواعد الصارمة التالية:
+1. ${hasBook ? 'اعتمد أولاً وبشكل أساسي على ملف كتاب المادة المرفق (PDF) وعلى الصور المرسلة.' : 'اعتمد على الصور المرسلة بدقة (لا يوجد كتاب PDF مرفق حالياً لهذه المادة).'}
+2. لا تخمن أو تؤلف أي إجابة من دماغك إطلاقاً طالما المعلومة موجودة في الكتاب، واذكر رقم الصفحة أو عنوان الدرس من الكتاب إن أمكن.
+3. إذا كان السؤال غير موجود في الكتاب المرفق نهائياً، ابدأ إجابتك بهذه الجملة بالضبط:
+"⚠️ تنبيه: هذا السؤال غير موجود في الكتاب المرفق، وهذه الإجابة من معلوماتي المؤكدة:"
+ثم أجب فقط إذا كنت متأكداً بنسبة 100% من صحة الإجابة العلمية. أما إذا كان هناك أي شك ولو بسيط، فقل: "لا أستطيع التأكد من الإجابة لعدم توفرها في الكتاب".
+4. نظم الإجابة في نقاط واضحة ومباشرة تسهل مذاكرتها.`;
+
+        let parts = [];
+
+        if (hasBook) {
+            parts.push({
+                fileData: {
+                    mimeType: 'application/pdf',
+                    fileUri: bookData.uri
+                }
+            });
+        }
+
+        selectedImages.forEach(img => {
+            parts.push({
+                inlineData: {
+                    mimeType: img.mimeType,
+                    data: img.data
+                }
+            });
+        });
+
+        parts.push({
+            text: promptText || `اقرأ الأسئلة الموجودة في الصور وحلها بدقة تامة حسب منهج وكتاب مادة ${subject}.`
+        });
+
+        try {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    systemInstruction: { parts: [{ text: systemInstruction }] },
+                    contents: [{ parts: parts }],
+                    generationConfig: {
+                        temperature: 0.1
+                    }
+                })
+            });
+
+            const data = await response.json();
+            
+            if (data.error) {
+                if (data.error.message.includes('File') || data.error.code === 403 || data.error.code === 404) {
+                    deleteSubjectBook(subject);
+                    throw new Error(`انتهت صلاحية ملف كتاب (${subject}) على السيرفر. ارفعه تاني من الخطوة 2.`);
+                }
+                throw new Error(data.error.message);
+            }
+
+            const reply = data.candidates[0].content.parts[0].text;
+            answerBox.innerText = reply;
+            answerBox.style.display = 'block';
+            status.innerText = '✅ تم الحل!';
+        } catch (err) {
+            status.innerText = '❌ حصلت مشكلة: ' + err.message;
+        } finally {
+            btn.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>
